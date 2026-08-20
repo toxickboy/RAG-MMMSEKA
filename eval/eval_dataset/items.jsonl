@@ -1,0 +1,4 @@
+{"question": "What was Acme Corp revenue in fiscal 2024 and how much did it grow?", "ground_truth": "Revenue reached $41.2M in fiscal 2024, growing 12%.", "doc": "sample/acme_report.html", "answer_keys": ["$41.2", "12%"]}
+{"question": "How many employees does Acme Corp have and what is the average salary?", "ground_truth": "305 employees at an average salary of $94,000.", "doc": "sample/acme_report.html", "answer_keys": ["305", "94,000"]}
+{"question": "What is the price of the ACME-4711 platform?", "ground_truth": "$49 per seat per month, released Q3 2024.", "doc": "sample/acme_report.html", "answer_keys": ["49"]}
+{"question": "How do customers reach Acme Corp support?", "ground_truth": "Via support@acme.example or the online portal, 24-hour first response.", "doc": "sample/acme_report.html", "answer_keys": ["support@acme.example", "24-hour"]}
