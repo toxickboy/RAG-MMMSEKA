@@ -1,0 +1,48 @@
+.doc-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  background: #fafafa;
+}
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #e5e7eb;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  color: #374151;
+}
+.doc-upload button {
+  align-self: flex-start;
+  padding: 8px 16px;
+  background: #16a34a;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.doc-upload button:disabled {
+  background: #86efac;
+  cursor: not-allowed;
+}
+.status {
+  font-size: 0.85rem;
+  min-height: 1.2em;
+}
+.status:has-text("✗") {
+  color: #dc2626;
+}
+.status:has-text("✓") {
+  color: #16a34a;
+}

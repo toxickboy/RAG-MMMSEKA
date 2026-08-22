@@ -21,6 +21,8 @@ EXTENSION_TO_PARSER: dict[str, str] = {
     ".pdf": "pdf",
     ".html": "html",
     ".htm": "html",
+    ".md": "markdown",
+    ".markdown": "markdown",
     ".txt": "chat",
     ".jsonl": "chat",
 }

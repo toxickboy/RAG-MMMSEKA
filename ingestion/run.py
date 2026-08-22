@@ -15,7 +15,7 @@ from ingestion.embeddings import (
 from ingestion.parsers import parse_file
 from store import VectorStore, get_store
 
-SUPPORTED_EXTENSIONS = {".pdf", ".html", ".htm", ".txt", ".jsonl"}
+SUPPORTED_EXTENSIONS = {".pdf", ".html", ".htm", ".md", ".markdown", ".txt", ".jsonl"}
 
 
 def collect_files(path: str | Path) -> list[Path]:

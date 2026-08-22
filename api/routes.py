@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from models import QueryRequest, QueryResponse
@@ -43,7 +47,56 @@ def health() -> HealthResponse:
 
 
 @router.post("/ingest")
-def ingest(request: IngestRequest) -> dict:
+async def ingest(request: Request) -> dict:
+    content_type = request.headers.get("content-type", "")
+    if content_type.startswith("multipart/form-data"):
+        return await _ingest_uploads(request)
+
+    try:
+        payload = await request.json()
+        ingest_request = IngestRequest.model_validate(payload)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid JSON: {exc.msg}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return _ingest_path(ingest_request)
+
+
+async def _ingest_uploads(request: Request) -> dict:
+    form = await request.form()
+    files = form.getlist("files")
+    if not files:
+        raise HTTPException(status_code=400, detail="No files uploaded")
+
+    chunker = str(form.get("chunker") or "recursive")
+    store_kind = str(form.get("store") or "auto")
+    use_contextual = _form_bool(form.get("use_contextual"), default=True)
+
+    with tempfile.TemporaryDirectory(prefix="rag_ingest_") as tmp:
+        upload_dir = Path(tmp)
+        for upload in files:
+            filename = Path(getattr(upload, "filename", "")).name
+            if not filename:
+                continue
+            destination = upload_dir / filename
+            with destination.open("wb") as out:
+                shutil.copyfileobj(upload.file, out)
+
+        if not any(upload_dir.iterdir()):
+            raise HTTPException(status_code=400, detail="No valid files uploaded")
+
+        return _ingest_path(
+            IngestRequest(
+                path=str(upload_dir),
+                chunker=chunker,
+                store=store_kind,
+                use_contextual=use_contextual,
+            )
+        )
+
+
+def _ingest_path(request: IngestRequest) -> dict:
     from ingestion.run import ingest as run_ingest
 
     pipeline = _pipeline()
@@ -62,6 +115,12 @@ def ingest(request: IngestRequest) -> dict:
         )
     except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _form_bool(value: object, default: bool = False) -> bool:
+    if value is None:
+        return default
+    return str(value).lower() in {"1", "true", "yes", "on"}
 
 
 @router.post("/query", response_model=QueryResponse)

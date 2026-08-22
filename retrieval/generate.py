@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 
 from models import RetrievalHit, Source
@@ -22,6 +23,21 @@ _ANSWER_PROMPT = (
     '"citations" (list of passage numbers used), '
     '"unsupported_claims" (list of claims the user might expect but the context '
     'does NOT support; empty list if none). Do not invent facts.'
+)
+
+_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_MIN_RELEVANCE = 0.08  # below this query-sentence overlap, treat as "no evidence"
+_MAX_ANSWER_SENTENCES = 4
+_MAX_ANSWER_CHARS = 600
+_STOPWORDS = frozenset(
+    {
+        "what", "when", "where", "which", "who", "whom", "whose", "why", "how",
+        "is", "are", "was", "were", "be", "been", "being", "do", "does", "did",
+        "have", "has", "had", "the", "a", "an", "and", "or", "but", "of", "to",
+        "in", "on", "at", "for", "with", "by", "from", "as", "can", "could",
+        "would", "should", "will", "may", "might", "it", "its", "this", "that",
+    }
 )
 
 
@@ -64,11 +80,11 @@ class Answerer:
             )
         client = self._get_client()
         if client is None:
-            return self._offline_answer(hits)
+            return self._offline_answer(query, hits)
         try:
             return self._llm_answer(client, query, hits)
         except Exception:
-            return self._offline_answer(hits)
+            return self._offline_answer(query, hits)
 
     def _llm_answer(
         self, client, query: str, hits: list[RetrievalHit]
@@ -97,12 +113,59 @@ class Answerer:
         )
 
     @staticmethod
-    def _offline_answer(hits: list[RetrievalHit]) -> GeneratedAnswer:
-        top = hits[0]
+    def _offline_answer(query: str, hits: list[RetrievalHit]) -> GeneratedAnswer:
+        """Extractive QA: rank candidate sentences by query-term overlap.
+
+        No LLM required: selects the most relevant sentences from the top-k
+        hits, assembles a concise answer with per-sentence citations, and flags
+        when the corpus has no supporting evidence for the question.
+        """
+        query_tokens = {
+            t for t in _TOKEN_RE.findall(query.lower()) if t not in _STOPWORDS
+        }
+        if not query_tokens:
+            query_tokens = set(_TOKEN_RE.findall(query.lower()))
+        candidates: list[tuple[float, int, int, str]] = []  # (score, hit_idx, sent_idx, text)
+        for hit_idx, hit in enumerate(hits):
+            for sent_idx, sentence in enumerate(_SENTENCE_RE.split(hit.text)):
+                tokens = _TOKEN_RE.findall(sentence.lower())
+                if len(tokens) < 3:
+                    continue
+                overlap = sum(1 for t in tokens if t in query_tokens)
+                if overlap == 0:
+                    continue
+                score = overlap / (len(tokens) ** 0.5) * (1.0 / (hit_idx + 1))
+                candidates.append((score, hit_idx, sent_idx, " ".join(sentence.split())))
+
+        candidates.sort(key=lambda c: c[0], reverse=True)
+        if not candidates or candidates[0][0] < _MIN_RELEVANCE:
+            return GeneratedAnswer(
+                answer="I could not find evidence in the ingested documents to "
+                "answer this question. Try rephrasing, or ingest more material.",
+                sources=[],
+                unsupported_claims=[query],
+                mode="offline",
+            )
+
+        selected: list[tuple[float, int, str]] = []
+        total_chars = 0
+        for score, hit_idx, _, text in candidates:
+            if total_chars + len(text) > _MAX_ANSWER_CHARS:
+                continue
+            if all(text != s for _, _, s in selected):
+                selected.append((score, hit_idx, text))
+                total_chars += len(text)
+            if len(selected) >= _MAX_ANSWER_SENTENCES:
+                break
+
+        selected.sort(key=lambda c: c[1])  # present in retrieval order for readability
+        answer_parts = [f"{text} [{hit_idx + 1}]" for _, hit_idx, text in selected]
+        used_indices = sorted({hit_idx for _, hit_idx, _ in selected})
+        sources = [Answerer._to_source(hits[i], i + 1) for i in used_indices]
         return GeneratedAnswer(
-            answer=f"[1] {top.text}",
-            sources=[Answerer._to_source(top, 1)],
-            citations=[1],
+            answer=" ".join(answer_parts),
+            sources=sources,
+            citations=[i + 1 for i in used_indices],
             mode="offline",
         )
 

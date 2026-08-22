@@ -12,6 +12,7 @@ class SourceType(str, Enum):
     PDF = "pdf"
     HTML = "html"
     CHAT = "chat"
+    MARKDOWN = "markdown"
     STRUCTURED = "structured"
 
 

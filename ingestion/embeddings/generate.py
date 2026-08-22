@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Callable
 
+from hf_auth import hf_token_kwargs
+
 DEFAULT_MODEL = "all-MiniLM-L6-v2"
 
 
@@ -24,7 +26,7 @@ class Embedder:
                     "Embeddings require `sentence-transformers`; "
                     "run `pip install -r requirements.txt`"
                 ) from exc
-            self._model = SentenceTransformer(self.model_name)
+            self._model = SentenceTransformer(self.model_name, **hf_token_kwargs())
         return self._model
 
     def embed(self, texts: list[str]) -> list[list[float]]:

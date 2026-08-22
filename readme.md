@@ -80,8 +80,33 @@ tests/
 ## Getting Started
 
 ```bash
-docker-compose up -d          # Postgres + pgvector
-python -m ingestion.run --path ./sample_docs
-uvicorn api.main:app --reload
-python -m eval.ragas_runner   # run evaluation against the eval set
+uv sync                          # one command: installs all dependencies (virtual env)
+docker-compose up -d             # optional: Postgres + pgvector / Qdrant
+uv run python -m ingestion.run --path ./sample_docs
+uv run uvicorn api.main:app --reload
+uv run python -m eval.benchmark_chunking   # offline chunker comparison
+uv run python -m eval.ragas_runner         # RAGAS eval (needs LLM credentials)
 ```
+
+- Everything except the RAGAS evaluator installs with a plain `uv sync`.
+- The heavy evaluation stack is optional: `uv sync --extra eval`.
+- No Docker? Use the in-memory store instead of pgvector/Qdrant:
+  `uv run python -m ingestion.run --path ./sample_docs --store memory`.
+- `requirements.txt` is superseded by `pyproject.toml` (uv uses it as the single
+  source of truth).
+
+## Environment Variables
+
+Set `HF_TOKEN` before starting the API to authenticate Hugging Face Hub model
+downloads and avoid unauthenticated rate limits:
+
+```bash
+# PowerShell
+$env:HF_TOKEN = "hf_..."
+
+# macOS/Linux
+export HF_TOKEN="hf_..."
+```
+
+The app also supports `HUGGING_FACE_HUB_TOKEN`; if only `HF_TOKEN` is set, it is
+mirrored for libraries that still read the older variable name.

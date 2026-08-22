@@ -7,18 +7,37 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes import router as api_router
+from hf_auth import configure_hf_auth
 from store import get_store
+
+
+def _cors_origins() -> list[str]:
+    origins = os.getenv(
+        "RAG_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    return [origin.strip() for origin in origins.split(",") if origin.strip()]
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    configure_hf_auth()
     get_pipeline()
     yield
 
 
+configure_hf_auth()
 app = FastAPI(title="RAG-MMMSEKA", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(api_router)
 
 
@@ -29,6 +48,7 @@ def get_pipeline():
     """Build (or fetch) the shared retrieval pipeline singleton."""
     global _pipeline
     if _pipeline is None:
+        configure_hf_auth()
         from ingestion.embeddings import make_embedder
         from retrieval.generate import Answerer
         from retrieval.hybrid import HybridRetriever

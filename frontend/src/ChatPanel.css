@@ -1,0 +1,98 @@
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #fff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fafafa;
+}
+.panel-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+}
+.health-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.health-badge .healthy {
+  color: #16a34a;
+}
+.health-badge .unhealthy {
+  color: #dc2626;
+}
+.health-badge .checking {
+  color: #6b7280;
+}
+.chat-panel {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header header"
+    "sidebar chat"
+    "sidebar input";
+  height: 100vh;
+}
+.panel-header {
+  grid-area: header;
+}
+.sidebar {
+  grid-area: sidebar;
+  border-right: 1px solid #e5e7eb;
+  padding: 16px;
+  background: #fafafa;
+  overflow-y: auto;
+}
+.chat-area {
+  grid-area: chat;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.typing {
+  padding: 12px 24px;
+  color: #6b7280;
+  font-style: italic;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+@media (max-width: 900px) {
+  .chat-panel {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "chat"
+      "input";
+  }
+  .sidebar {
+    grid-area: sidebar;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+    display: none;
+  }
+  .sidebar.open {
+    display: block;
+  }
+}

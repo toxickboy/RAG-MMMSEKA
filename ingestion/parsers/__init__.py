@@ -9,6 +9,7 @@ from .base import (
 from .pdf_parser import PdfParser
 from .html_parser import HtmlParser
 from .chat_parser import ChatParser
+from .markdown_parser import MarkdownParser
 
 __all__ = [
     "PARSER_REGISTRY",
@@ -20,4 +21,5 @@ __all__ = [
     "PdfParser",
     "HtmlParser",
     "ChatParser",
+    "MarkdownParser",
 ]

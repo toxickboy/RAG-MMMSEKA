@@ -45,6 +45,30 @@ def test_query_returns_grounded_answer(client):
     assert data["hits"]
 
 
+def test_query_allows_cors_preflight(client):
+    resp = client.options(
+        "/query",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_ingest_accepts_uploaded_markdown(client):
+    resp = client.post(
+        "/ingest",
+        data={"use_contextual": "false"},
+        files={"files": ("notes.md", b"# Notes\n\nRevenue was 42.\n", "text/markdown")},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["documents"] == 1
+    assert data["chunks"] > 0
+
+
 def test_query_with_rerank_and_hyde(client):
     resp = client.post(
         "/query",

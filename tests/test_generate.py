@@ -97,5 +97,23 @@ def test_llm_answer_falls_back_on_bad_json(monkeypatch):
     answerer._client = StubClient("not json {")
     result = answerer.answer("q", make_hits())
     assert result.mode == "offline"
-    assert result.citations == [1]
     assert isinstance(result, GeneratedAnswer)
+
+
+def test_extractive_answer_selects_relevant_sentence_with_citation():
+    result = Answerer().answer("How did revenue perform?", make_hits())
+    assert result.mode == "offline"
+    assert "Revenue grew 12% in 2024." in result.answer
+    assert "305 employees" not in result.answer
+    assert result.citations == [1]
+    assert [s.chunk_id for s in result.sources] == ["c1"]
+
+
+def test_extractive_answer_flags_unsupported_question():
+    hits = make_hits()
+    result = Answerer().answer("What is the CEO's middle name?", hits)
+    assert result.mode == "offline"
+    assert "could not find evidence" in result.answer
+    assert result.sources == []
+    assert result.unsupported_claims != []
+    assert result.citations == []

@@ -50,6 +50,13 @@ def test_bm25_catches_exact_terms_dense_misses():
     assert bm25[0].score > 0.0
 
 
+def test_hybrid_search_empty_store_returns_no_hits():
+    store = InMemoryStore()
+    retriever = HybridRetriever(store, lambda texts: [[0.0] for _ in texts])
+    assert retriever.bm25_search("anything", top_k=4) == []
+    assert retriever.search("anything", top_k=4) == []
+
+
 def test_hybrid_fusion_ranks_relevant_first():
     store = build_store()
     retriever = HybridRetriever(store, fake_embedder)

@@ -30,6 +30,8 @@ class Bm25Index:
     def __init__(self, texts: list[str]):
         from rank_bm25 import BM25Okapi
 
+        if not texts:
+            raise ValueError("BM25 index requires at least one document")
         self._index = BM25Okapi([tokenize(t) for t in texts])
 
     def score(self, query: str) -> list[float]:
@@ -67,10 +69,10 @@ class HybridRetriever:
         return self.store.search(vector, top_k, filters=filters)
 
     def bm25_search(self, query: str, top_k: int) -> list[RetrievalHit]:
-        index = self._get_bm25()
         chunks = self.store.all_chunks()
         if not chunks:
             return []
+        index = self._get_bm25()
         scores = index.score(query)
         order = sorted(
             range(len(scores)), key=lambda i: scores[i], reverse=True

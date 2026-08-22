@@ -68,6 +68,41 @@ def test_chat_parser_jsonl(tmp_path):
     assert "user: What is 2+2?" in texts
 
 
+def test_markdown_parser_preserves_structure(tmp_path):
+    md = tmp_path / "notes.md"
+    md.write_text(
+        """
+# Product Notes
+
+Intro paragraph spans
+two lines.
+
+## Pricing
+
+- Basic plan is $9.
+- Pro plan is $29.
+
+| Plan | Price |
+| --- | --- |
+| Pro | $29 |
+
+```python
+print("hello")
+```
+        """,
+        encoding="utf-8",
+    )
+    doc, elements = parse_file(md)
+    kinds = [(e.kind, e.text) for e in elements]
+    assert doc.source_type.value == "markdown"
+    assert ("heading", "Product Notes") in kinds
+    assert ("heading", "Pricing") in kinds
+    assert any(kind == "paragraph" and "Intro paragraph spans two lines." in text for kind, text in kinds)
+    assert any(kind == "list" and "Pro plan is $29." in text for kind, text in kinds)
+    assert any(kind == "table" and "Plan | Price" in text for kind, text in kinds)
+    assert any(kind == "paragraph" and 'print("hello")' in text for kind, text in kinds)
+
+
 def test_unsupported_extension_raises(tmp_path):
     tmp = tmp_path / "data.docx"
     tmp.write_text("hi")

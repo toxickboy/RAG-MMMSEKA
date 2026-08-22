@@ -6,6 +6,7 @@ scores them jointly for accuracy, applied only to the retrieved top-k.
 
 from __future__ import annotations
 
+from hf_auth import hf_token_kwargs
 from models import RetrievalHit
 
 DEFAULT_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -28,7 +29,7 @@ class CrossEncoderReranker:
                 raise RuntimeError(
                     "Re-ranking requires `sentence-transformers`"
                 ) from exc
-            self._model = CrossEncoder(self.model_name)
+            self._model = CrossEncoder(self.model_name, **hf_token_kwargs())
         return self._model
 
     def rerank(self, query: str, hits: list[RetrievalHit]) -> list[RetrievalHit]:

@@ -7,6 +7,7 @@ import re
 from typing import Callable
 from uuid import uuid4
 
+from hf_auth import hf_token_kwargs
 from models import Chunk
 from .base import ChunkableDocument, Chunker, register_chunker
 
@@ -92,7 +93,7 @@ class SemanticChunker(Chunker):
             raise RuntimeError(
                 "Semantic chunking requires `sentence-transformers`"
             ) from exc
-        model = SentenceTransformer(self.model_name)
+        model = SentenceTransformer(self.model_name, **hf_token_kwargs())
 
         def embed(texts: list[str]) -> list[list[float]]:
             return model.encode(texts, normalize_embeddings=True).tolist()
